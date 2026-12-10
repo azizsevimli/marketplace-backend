@@ -17,11 +17,32 @@ router.post(
   productController.createProduct,
 );
 
+router.post(
+  "/image/:id",
+  authMiddleware,
+  roleMiddlewares.vendorMiddleware,
+  productController.addProductImage,
+);
+
+router.put(
+  "/image/:id",
+  authMiddleware,
+  roleMiddlewares.vendorMiddleware,
+  productController.updateProductImages,
+);
+
 router.patch(
   "/detail/:id",
   authMiddleware,
   roleMiddlewares.vendorMiddleware,
   productController.updateProductDetail,
+);
+
+router.patch(
+  "/category/:id",
+  authMiddleware,
+  roleMiddlewares.vendorMiddleware,
+  productController.updateCategory,
 );
 
 router.patch(

@@ -14,6 +14,8 @@ import orderItemRoutes from "./modules/order_item/orderItem.routes.js";
 import paymentRoutes from "./modules/payment/payment.routes.js";
 import reviewRoutes from "./modules/review/review.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
+import vendorRoutes from "./modules/vendor/vendor.routes.js";
+import statsRoutes from "./modules/stats/stats.route.js";
 
 dotenv.config();
 
@@ -39,6 +41,8 @@ app.use("/api/order-item", orderItemRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/review", reviewRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/vendor", vendorRoutes);
+app.use("/api/stats", statsRoutes);
 
 app.listen(port, () => {
   console.log(`Sunucu http://localhost:${port} üzeinde aktif`);

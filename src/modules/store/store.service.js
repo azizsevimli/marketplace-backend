@@ -67,45 +67,28 @@ async function getMyStore({ id }) {
 
 async function updateMyStore({
   name = null,
-  slug = null,
   description = null,
-  logo = null,
   phone = null,
   email = null,
   address = null,
-  status = null,
   id,
 }) {
   const query = `
     UPDATE stores 
     SET 
       name = COALESCE($1, name),
-      slug = COALESCE($2, slug),
-      description = COALESCE($3, description),
-      logo = COALESCE($4, logo),
-      phone = COALESCE($5, phone),
-      email = COALESCE($6, email),
-      address = COALESCE($7, address),
-      status =  COALESCE($8, status),
+      description = COALESCE($2, description),
+      phone = COALESCE($3, phone),
+      email = COALESCE($4, email),
+      address = COALESCE($5, address),
       updated_at = now()
-    WHERE id = $9
+    WHERE id = $6
     RETURNING *
   `;
-  const values = [
-    name,
-    slug,
-    description,
-    logo,
-    phone,
-    email,
-    address,
-    status,
-    id,
-  ];
+  const values = [name, description, phone, email, address, id];
 
   const result = await Pool.query(query, values);
 
-  console.log(result.rowCount);
   if (result.rowCount == 0) {
     const error = new Error("Mağaza bulunamadı");
     error.code = "NOT_FOUND";
