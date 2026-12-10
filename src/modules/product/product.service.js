@@ -3,8 +3,8 @@ import imageService from "./image.service.js";
 
 async function createProduct({
   storeId,
-  categoryId,
-  subcategoryId,
+  categoryId = null,
+  subcategoryId = null,
   title,
   description,
   price,
@@ -41,7 +41,9 @@ async function createProduct({
 
     await client.query(`COMMIT`);
 
-    return { product, createdImages };
+    product.product_images = createdImages;
+
+    return product;
   } catch (e) {
     await client.query(`ROLLBACK`);
     throw e;
@@ -56,7 +58,7 @@ async function getProducts() {
       p.*,
       COALESCE(
         json_agg(
-          json_build_object('id', pi.id, 'imageUrl', pi.image_url, 'sortOrder', pi.sort_order) ORDER BY pi.sort_order ASC
+          json_build_object('id', pi.id, 'image_url', pi.image_url, 'sort_order', pi.sort_order) ORDER BY pi.sort_order ASC
         ) FILTER (WHERE pi.id IS NOT NULL),
         '[]'
       ) AS product_images
@@ -82,7 +84,7 @@ async function getProductsByStatus({ status }) {
       p.*,
       COALESCE(
         json_agg(
-          json_build_object('id', pi.id, 'imageUrl', pi.image_url, 'sortOrder', pi.sort_order) ORDER BY pi.sort_order ASC
+          json_build_object('id', pi.id, 'image_url', pi.image_url, 'sort_order', pi.sort_order, 'supa_path', pi.supa_path) ORDER BY pi.sort_order ASC
         ) FILTER (WHERE pi.id IS NOT NULL),
         '[]'
       ) AS product_images
@@ -112,8 +114,9 @@ async function getProductById({ id }) {
         json_agg(
           json_build_object(
             'id', pi.id,
-            'imageUrl', pi.image_url,
-            'sortOrder', pi.sort_order
+            'image_url', pi.image_url,
+            'sort_order', pi.sort_order,
+            'supa_path', pi.supa_path
           ) ORDER BY pi.sort_order ASC
         ) FILTER (WHERE pi.id IS NOT NULL),
         '[]'
@@ -142,7 +145,7 @@ async function getProductsByStoreId({ storeId }) {
       p.*,
       COALESCE(
         json_agg(
-          json_build_object('id', pi.id, 'imageUrl', pi.image_url, 'sortOrder', pi.sort_order) ORDER BY pi.sort_order ASC
+          json_build_object('id', pi.id, 'image_url', pi.image_url, 'sort_order', pi.sort_order, 'supa_path', pi.supa_path) ORDER BY pi.sort_order ASC
         ) FILTER (WHERE pi.id IS NOT NULL),
         '[]'
       ) AS product_images
@@ -227,6 +230,24 @@ async function getProductStats() {
   return productStats;
 }
 
+async function getProductStatsByStoreId({ storeId }) {
+  const query = `
+    SELECT 
+      COUNT(*) AS total,
+      COUNT(*) FILTER (WHERE status = 'PENDING') AS pending,
+      COUNT(*) FILTER (WHERE status = 'APPROVED') AS active,
+      COUNT(*) FILTER (WHERE status = 'PASSIVE') AS passive,
+      COUNT(*) FILTER (WHERE status = 'REJECTED') AS rejected
+    FROM products
+    WHERE store_id = $1
+  `;
+  const values = [storeId];
+  const result = await Pool.query(query, values);
+
+  const productStats = result.rows[0];
+  return productStats;
+}
+
 /*------------------------*/
 /*--Update-Fonksiyonları--*/
 /*------------------------*/
@@ -239,6 +260,15 @@ async function updateProductDetail({
 }) {
   const query = `UPDATE products SET title = COALESCE($1, title), description = COALESCE($2, description), sku = COALESCE($3, sku), status = COALESCE($4, status), updated_at = now() WHERE id = $5 RETURNING *`;
   const values = [title, description, sku, status, id];
+  const result = await Pool.query(query, values);
+
+  const product = result.rows[0];
+  return product;
+}
+
+async function updateCategory({ id, categoryId = null, subcategoryId = null }) {
+  const query = `UPDATE products SET category_id = $1, subcategory_id = $2 WHERE id = $3 RETURNING *`;
+  const values = [categoryId, subcategoryId, id];
   const result = await Pool.query(query, values);
 
   const product = result.rows[0];
@@ -271,7 +301,9 @@ export default {
   getProductsByStoreId,
   getProductsByFilter,
   getProductStats,
+  getProductStatsByStoreId,
   updateProductDetail,
+  updateCategory,
   updateProductStock,
   updateProductPrice,
 };

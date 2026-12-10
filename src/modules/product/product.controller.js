@@ -1,4 +1,38 @@
+import imageService from "./image.service.js";
 import productService from "./product.service.js";
+
+function validateImageChanges({ reordered, removedIds }) {
+  if (!Array.isArray(reordered) || !Array.isArray(removedIds)) {
+    return "reordered ve removedIds dizi olmalıdır.";
+  }
+
+  const isReorderedValid = reordered.every(
+    (item) =>
+      item &&
+      Number.isInteger(item.id) &&
+      Number.isInteger(item.sortOrder) &&
+      item.sortOrder >= 0,
+  );
+  if (!isReorderedValid) {
+    return "reordered içindeki her öğe id ve sortOrder içermelidir.";
+  }
+
+  if (new Set(reordered.map((item) => item.id)).size !== reordered.length) {
+    return "reordered içinde aynı resim birden fazla kez bulunamaz.";
+  }
+
+  if (
+    new Set(reordered.map((item) => item.sortOrder)).size !== reordered.length
+  ) {
+    return "reordered içinde aynı sortOrder birden fazla kez bulunamaz.";
+  }
+
+  if (!removedIds.every((imageId) => Number.isInteger(imageId))) {
+    return "removedIds yalnızca tam sayılardan oluşmalıdır.";
+  }
+
+  return null;
+}
 
 async function createProduct(req, res) {
   try {
@@ -167,6 +201,31 @@ async function updateProductDetail(req, res) {
   }
 }
 
+async function updateCategory(req, res) {
+  try {
+    const id = req.params.id;
+    const { categoryId, subcategoryId } = req.body;
+
+    const result = await productService.updateCategory({
+      id,
+      categoryId,
+      subcategoryId,
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Kategori bilgileri güncellendi.",
+      result,
+    });
+  } catch (e) {
+    console.log(e);
+
+    return res.status(500).json({
+      success: false,
+      message: "Kategori bilgileri güncellenirken bir hata oluştu.",
+    });
+  }
+}
+
 async function updateProductStock(req, res) {
   try {
     const id = req.params.id;
@@ -218,12 +277,98 @@ async function updateProductPrice(req, res) {
   }
 }
 
+async function addProductImage(req, res) {
+  try {
+    const id = req.params.id;
+    const image = req.body;
+
+    const result = await imageService.addProductImage({ id, image });
+
+    return res.status(200).json({
+      success: true,
+      message: "Yeni resim eklendi.",
+      result,
+    });
+  } catch (e) {
+    console.log(e);
+
+    return res.status(500).json({
+      success: false,
+      message: "Yeni resim eklenirken bir hata oluştu.",
+    });
+  }
+}
+
+async function updateProductImages(req, res) {
+  try {
+    const id = req.params.id;
+    const { reordered = [], removedIds = [] } = req.body;
+
+    const validationError = validateImageChanges({ reordered, removedIds });
+
+    if (validationError) {
+      return res.status(400).json({ success: false, message: validationError });
+    }
+
+    const result = await imageService.updateProductImages({
+      id,
+      reordered,
+      removedIds,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Ürün resimleri güncellendi.",
+      result,
+    });
+  } catch (e) {
+    console.log(e);
+
+    if (e.code == "NOT_FOUND") {
+      return res.status(404).json({
+        success: false,
+        message: e.message,
+      });
+    }
+
+    if (e.code == "BAD_REQUEST") {
+      return res.status(400).json({
+        success: false,
+        message: e.message,
+      });
+    }
+
+    if (e.code == "CONFLICT") {
+      return res.status(409).json({
+        success: false,
+        message: e.message,
+      });
+    }
+
+    // PostgreSQL unique ihlali (ör. (product_id, sort_order) kısıtı)
+    if (e.code == "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "Resim sıralamasında çakışma oluştu.",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Ürün resimleri güncellenirken bir hata oluştu.",
+    });
+  }
+}
+
 export default {
   createProduct,
   getProductsById,
   getProductsByStoreId,
   getProductsByFilter,
   updateProductDetail,
+  updateCategory,
   updateProductStock,
   updateProductPrice,
+  addProductImage,
+  updateProductImages,
 };

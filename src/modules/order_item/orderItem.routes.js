@@ -13,6 +13,6 @@ router.get(
 
 router.post("/", authMiddleware, orderItemController.createOrderItem);
 
-router.patch("/:id", authMiddleware, orderItemController.updateOrderItem);
+router.patch("/", authMiddleware, orderItemController.updateOrderItems);
 
 export default router;

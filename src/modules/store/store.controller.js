@@ -71,23 +71,19 @@ async function getMyStore(req, res) {
 
 async function updateMyStore(req, res) {
   try {
-    const { name, slug, description, logo, phone, email, address, status, id } =
-      req.body;
+    const { name, description, phone, email, address, id } = req.body;
     const result = await storeService.updateMyStore({
       name,
-      slug,
       description,
-      logo,
       phone,
       email,
       address,
-      status,
       id,
     });
 
     return res
       .status(200)
-      .json({ success: true, message: "Mağaza bilgileri güncellendi" });
+      .json({ success: true, message: "Mağaza bilgileri güncellendi", result });
   } catch (e) {
     console.log(e);
 

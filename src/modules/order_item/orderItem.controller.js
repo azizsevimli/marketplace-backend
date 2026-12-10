@@ -49,12 +49,12 @@ async function getOrderItemsByOrderId(req, res) {
   }
 }
 
-async function updateOrderItem(req, res) {
+async function updateOrderItems(req, res) {
   try {
-    const id = req.params.id;
-    const status = req.body.status;
-    const result = await orderItemService.updateOrderItem({
-      orderId: id,
+    const { ids, status } = req.body;
+
+    const result = await orderItemService.updateOrderItems({
+      ids,
       status,
     });
 
@@ -73,4 +73,8 @@ async function updateOrderItem(req, res) {
   }
 }
 
-export default { createOrderItem, getOrderItemsByOrderId, updateOrderItem };
+export default {
+  createOrderItem,
+  getOrderItemsByOrderId,
+  updateOrderItems,
+};
